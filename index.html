@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestão Financeira do Grupo</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="logo">G</div>
+        <div><strong>Gestão do Grupo</strong><small>Controle financeiro</small></div>
+      </div>
+      <nav id="nav"></nav>
+      <div class="side-foot">Dados salvos neste navegador.<br>Faça backup em <a data-act="goto" data-id="config">Backup &amp; Ajustes</a>.</div>
+    </aside>
+    <div class="overlay" id="overlay"></div>
+
+    <main>
+      <header class="topbar">
+        <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+        <h1 id="viewTitle">Painel</h1>
+        <div class="top-filters">
+          <select id="fEmpresa" title="Empresa"></select>
+          <button class="sync" id="sync" data-act="sincronizar" hidden></button>
+        <div class="month-nav">
+            <button id="mPrev" title="Mês anterior">‹</button>
+            <input type="month" id="fMes" title="Mês">
+            <button id="mNext" title="Próximo mês">›</button>
+          </div>
+          <button class="btn primary" data-act="novoLanc">+ Lançamento</button>
+        </div>
+      </header>
+      <section id="view"></section>
+    </main>
+  </div>
+
+  <div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+  <div class="toast" id="toast"></div>
+  <input type="file" id="fileImport" accept=".json,application/json" hidden>
+
+  <div class="login-bg" id="login" hidden>
+    <form class="login-card" id="fLogin">
+      <div class="logo" style="margin:0 auto 12px">G</div>
+      <h2>Gestão do Grupo</h2>
+      <p class="muted">Entre para acessar o financeiro</p>
+      <label class="f">E-mail<input type="email" name="email" required autocomplete="username"></label>
+      <label class="f">Senha<input type="password" name="senha" required autocomplete="current-password"></label>
+      <div id="loginErro" class="neg"></div>
+      <button class="btn primary" type="submit">Entrar</button>
+    </form>
+  </div>
+  <div class="login-bg" id="carregando" hidden><div class="login-card" id="carregandoMsg">⏳ Carregando dados da nuvem…</div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/nuvem.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
