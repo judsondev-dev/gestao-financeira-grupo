@@ -124,14 +124,20 @@ const Nuvem = {
       } else {
         const st = novoEstado();
         this.COLS.forEach(c => (st[c] = []));
+        let versao = 1;
         for (const [c, , dados] of linhas) {
           const obj = JSON.parse(dados);
-          if (c === 'config') st.config = Object.assign(st.config, obj);
+          if (c === 'config') { st.config = Object.assign(st.config, obj); versao = obj.versaoDados || 1; }
           else if (st[c]) st[c].push(obj);
         }
+        st.config.versaoDados = versao;
+        // Mantém a ordem original das empresas (o banco devolve em ordem alfabética de id)
+        const ordem = e => { const i = DEFAULT_EMPRESAS.findIndex(d => d.id === e.id); return (e.tipo === 'pessoal' ? 2000 : 0) + (i < 0 ? 1000 : i); };
+        st.empresas.sort((a, b) => ordem(a) - ordem(b) || a.nome.localeCompare(b.nome));
         st.ui = ui;
         S = st;
         this.snap = this.linhas(S);
+        if (migrar(S)) enviarDepois = true; // envia o que a atualização acrescentou
       }
       localStorage.setItem(KEY, JSON.stringify(S));
       this.ultimaBaixa = Date.now();

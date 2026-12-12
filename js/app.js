@@ -44,6 +44,7 @@ const DEFAULT_EMPRESAS = [
   { id: 'arena', nome: 'Arena', segmento: 'Bar & Arena de Vôlei', cor: '#0d9488', icone: '🏐', meta: 55000 },
   { id: 'food', nome: 'Food', segmento: 'Food / Lanches', cor: '#7c3aed', icone: '🍟', meta: 40000 },
   { id: 'qg', nome: 'QG', segmento: 'Central administrativa do grupo', cor: '#475569', icone: '🏢', meta: 0 },
+  { id: 'pessoal', nome: 'Pessoal', segmento: 'Finanças pessoais (fora do grupo)', cor: '#0891b2', icone: '🏠', meta: 0, tipo: 'pessoal' },
 ];
 
 const GRUPOS = {
@@ -51,11 +52,12 @@ const GRUPOS = {
     { id: 'vendas', nome: 'Vendas', cor: '#16a34a' },
     { id: 'servicos', nome: 'Locação, aulas e eventos', cor: '#0d9488' },
     { id: 'outras_rec', nome: 'Outras receitas', cor: '#65a30d' },
+    { id: 'pf_receitas', nome: 'Receitas pessoais', cor: '#0891b2', pf: true },
   ],
   despesa: [
     { id: 'deducoes', nome: 'Impostos e taxas s/ vendas', cor: '#64748b' },
     { id: 'cmv', nome: 'CMV / Insumos', cor: '#ef4444' },
-    { id: 'pessoal', nome: 'Pessoal / Funcionários', cor: '#f59e0b' },
+    { id: 'pessoal', nome: 'Funcionários / Folha', cor: '#f59e0b' },
     { id: 'ocupacao', nome: 'Ocupação (aluguel, energia...)', cor: '#3b82f6' },
     { id: 'operacional', nome: 'Operacional', cor: '#8b5cf6' },
     { id: 'marketing', nome: 'Marketing', cor: '#ec4899' },
@@ -63,6 +65,14 @@ const GRUPOS = {
     { id: 'financeiro', nome: 'Financeiro (empréstimos/juros)', cor: '#a16207' },
     { id: 'investimentos', nome: 'Investimentos', cor: '#0ea5e9' },
     { id: 'socios', nome: 'Sócios / Retiradas', cor: '#334155' },
+    { id: 'pf_casa', nome: 'Casa & moradia', cor: '#3b82f6', pf: true },
+    { id: 'pf_alimentacao', nome: 'Alimentação & mercado', cor: '#ef4444', pf: true },
+    { id: 'pf_transporte', nome: 'Transporte & carro', cor: '#f59e0b', pf: true },
+    { id: 'pf_saude', nome: 'Saúde', cor: '#10b981', pf: true },
+    { id: 'pf_educacao', nome: 'Educação & filhos', cor: '#8b5cf6', pf: true },
+    { id: 'pf_lazer', nome: 'Lazer & viagens', cor: '#ec4899', pf: true },
+    { id: 'pf_financeiro', nome: 'Cartões, dívidas & investimentos', cor: '#a16207', pf: true },
+    { id: 'pf_outros', nome: 'Outros gastos pessoais', cor: '#64748b', pf: true },
   ],
 };
 const TODOS_GRUPOS = [...GRUPOS.receita, ...GRUPOS.despesa];
@@ -135,6 +145,45 @@ const DEFAULT_CATS = [
   // Sócios
   ['c_prolabore', 'despesa', 'socios', 'Pró-labore / Retirada dos sócios'],
   ['c_distribuicao', 'despesa', 'socios', 'Distribuição de lucros'],
+  // ===== Pessoal (fora do grupo) =====
+  ['p_prolabore', 'receita', 'pf_receitas', 'Pró-labore / Retirada das empresas'],
+  ['p_salario', 'receita', 'pf_receitas', 'Salário / Outros rendimentos'],
+  ['p_alugueis_rec', 'receita', 'pf_receitas', 'Aluguéis recebidos'],
+  ['p_rend_invest', 'receita', 'pf_receitas', 'Rendimentos de investimentos'],
+  ['p_rec_outras', 'receita', 'pf_receitas', 'Outras receitas pessoais'],
+  ['p_aluguel_casa', 'despesa', 'pf_casa', 'Aluguel / Financiamento da casa'],
+  ['p_condominio', 'despesa', 'pf_casa', 'Condomínio'],
+  ['p_energia_casa', 'despesa', 'pf_casa', 'Energia (casa)'],
+  ['p_agua_casa', 'despesa', 'pf_casa', 'Água (casa)'],
+  ['p_internet_casa', 'despesa', 'pf_casa', 'Internet / TV / Celular'],
+  ['p_diarista', 'despesa', 'pf_casa', 'Diarista / Empregada'],
+  ['p_manut_casa', 'despesa', 'pf_casa', 'Manutenção da casa'],
+  ['p_mercado', 'despesa', 'pf_alimentacao', 'Supermercado'],
+  ['p_feira', 'despesa', 'pf_alimentacao', 'Feira / Açougue / Padaria'],
+  ['p_restaurantes', 'despesa', 'pf_alimentacao', 'Restaurantes / Delivery'],
+  ['p_combustivel', 'despesa', 'pf_transporte', 'Combustível'],
+  ['p_carro_parcela', 'despesa', 'pf_transporte', 'Parcela do carro'],
+  ['p_ipva', 'despesa', 'pf_transporte', 'IPVA / Seguro / Licenciamento'],
+  ['p_manut_carro', 'despesa', 'pf_transporte', 'Manutenção do carro'],
+  ['p_uber', 'despesa', 'pf_transporte', 'Uber / Táxi'],
+  ['p_plano_saude', 'despesa', 'pf_saude', 'Plano de saúde'],
+  ['p_farmacia', 'despesa', 'pf_saude', 'Farmácia'],
+  ['p_consultas', 'despesa', 'pf_saude', 'Consultas / Exames'],
+  ['p_academia', 'despesa', 'pf_saude', 'Academia / Esportes'],
+  ['p_escola', 'despesa', 'pf_educacao', 'Escola / Faculdade'],
+  ['p_cursos', 'despesa', 'pf_educacao', 'Cursos'],
+  ['p_filhos', 'despesa', 'pf_educacao', 'Filhos (mesada, material, roupas)'],
+  ['p_lazer', 'despesa', 'pf_lazer', 'Passeios / Lazer'],
+  ['p_viagens', 'despesa', 'pf_lazer', 'Viagens'],
+  ['p_assinaturas', 'despesa', 'pf_lazer', 'Assinaturas (streaming, apps)'],
+  ['p_presentes', 'despesa', 'pf_lazer', 'Presentes'],
+  ['p_cartao', 'despesa', 'pf_financeiro', 'Fatura do cartão (sem detalhar)'],
+  ['p_emprestimo', 'despesa', 'pf_financeiro', 'Empréstimos / Financiamentos'],
+  ['p_investimentos', 'despesa', 'pf_financeiro', 'Investimentos / Poupança'],
+  ['p_impostos', 'despesa', 'pf_financeiro', 'Impostos pessoais (IR, IPTU)'],
+  ['p_roupas', 'despesa', 'pf_outros', 'Roupas / Compras pessoais'],
+  ['p_doacoes', 'despesa', 'pf_outros', 'Doações / Dízimo'],
+  ['p_outros', 'despesa', 'pf_outros', 'Outros gastos pessoais'],
 ];
 
 const FORMAS = ['PIX', 'Dinheiro', 'Cartão de débito', 'Cartão de crédito', 'iFood / App', 'Boleto', 'Transferência'];
@@ -172,7 +221,7 @@ function novoEstado() {
     funcionarios: [],
     fixas: [],
     caixas: [],
-    config: { taxas: { debito: 1.6, credito: 3.5, pix: 0, ifood: 23 }, alertaCmv: 38, alertaPessoal: 30 },
+    config: { taxas: { debito: 1.6, credito: 3.5, pix: 0, ifood: 23 }, alertaCmv: 38, alertaPessoal: 30, versaoDados: 2 },
     ui: {},
   };
 }
@@ -180,9 +229,23 @@ function load() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; }
   if (!S || !Array.isArray(S.lancamentos)) S = novoEstado();
   for (const k of ['empresas', 'categorias', 'lancamentos', 'funcionarios', 'fixas', 'caixas']) if (!Array.isArray(S[k])) S[k] = [];
+  const versao = S.config?.versaoDados;
   S.config = Object.assign(novoEstado().config, S.config || {});
+  S.config.versaoDados = versao || 1;
+  migrar(S);
   S.ui = Object.assign({ view: 'dashboard', empresa: 'todas', mes: mesAtual() }, S.ui || {});
   if (!VIEWS[S.ui.view]) S.ui.view = 'dashboard';
+}
+/** Atualiza dados antigos para a estrutura nova. Retorna true se mudou algo. */
+function migrar(st) {
+  if ((st.config.versaoDados || 1) >= 2) return false;
+  // v2: centro de custo "Pessoal" (fora do grupo) e categorias pessoais
+  if (!st.empresas.some(e => e.tipo === 'pessoal')) st.empresas.push(structuredClone(DEFAULT_EMPRESAS.find(e => e.id === 'pessoal')));
+  for (const [id, tipo, grupo, nome] of DEFAULT_CATS) {
+    if (grupo.startsWith('pf_') && !st.categorias.some(c => c.id === id)) st.categorias.push({ id, tipo, grupo, nome });
+  }
+  st.config.versaoDados = 2;
+  return true;
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
@@ -191,6 +254,11 @@ function save() {
 }
 
 const emp = id => S.empresas.find(e => e.id === id);
+const ehPessoal = id => emp(id)?.tipo === 'pessoal';
+const escopoDe = empresaId => (ehPessoal(empresaId) ? 'pessoal' : 'empresa');
+const negocios = () => S.empresas.filter(e => e.tipo !== 'pessoal');
+/** "todas" = só as empresas do grupo (o Pessoal fica de fora). */
+const noFiltro = (empresaId, f = S.ui.empresa) => (f === 'todas' ? !ehPessoal(empresaId) : empresaId === f);
 const cat = id => S.categorias.find(c => c.id === id);
 const func = id => S.funcionarios.find(f => f.id === id);
 const grupoDe = l => (cat(l.categoriaId)?.grupo) || (l.tipo === 'receita' ? 'outras_rec' : 'operacional');
@@ -205,7 +273,7 @@ function mkLanc(o) {
 /** Lançamentos do filtro global (mês + empresa). mes '*' = todos; 'AAAA' = ano. */
 function lancs({ mes = S.ui.mes, empresa = S.ui.empresa } = {}) {
   return S.lancamentos.filter(l =>
-    (mes === '*' || l.data.startsWith(mes)) && (empresa === 'todas' || l.empresaId === empresa));
+    (mes === '*' || l.data.startsWith(mes)) && noFiltro(l.empresaId, empresa));
 }
 
 function resumo(list) {
@@ -238,7 +306,7 @@ function dreLinhas(r) {
     { n: '= Receita líquida', v: rl, t: 'sub' },
     { n: '(−) CMV / Insumos', v: -g.cmv, grupos: ['cmv'] },
     { n: '= Lucro bruto', v: lb, t: 'sub' },
-    { n: '(−) Pessoal / Funcionários', v: -g.pessoal, grupos: ['pessoal'] },
+    { n: '(−) Funcionários / Folha', v: -g.pessoal, grupos: ['pessoal'] },
     { n: '(−) Ocupação', v: -g.ocupacao, grupos: ['ocupacao'] },
     { n: '(−) Operacional', v: -g.operacional, grupos: ['operacional'] },
     { n: '(−) Marketing', v: -g.marketing, grupos: ['marketing'] },
@@ -264,11 +332,11 @@ function badgeStatus(l) {
   return '<span class="badge pendente">Pendente</span>';
 }
 const valorSinal = l => `<span class="${l.tipo === 'receita' ? 'pos' : 'neg'}">${l.tipo === 'receita' ? '+' : '−'} ${brl(l.valor)}</span>`;
-const optsEmpresas = (sel, todas = false) =>
-  (todas ? `<option value="todas">Todas as empresas</option>` : '') +
-  S.empresas.map(e => `<option value="${e.id}" ${e.id === sel ? 'selected' : ''}>${esc(e.icone || '')} ${esc(e.nome)}</option>`).join('');
-function optsCategorias(tipo, sel) {
-  return GRUPOS[tipo].map(g => {
+const optsEmpresas = (sel, todas = false, soNegocios = false) =>
+  (todas ? `<option value="todas">Todas as empresas (grupo)</option>` : '') +
+  (soNegocios ? negocios() : S.empresas).map(e => `<option value="${e.id}" ${e.id === sel ? 'selected' : ''}>${esc(e.icone || '')} ${esc(e.nome)}</option>`).join('');
+function optsCategorias(tipo, sel, escopo = 'empresa') {
+  return GRUPOS[tipo].filter(g => !!g.pf === (escopo === 'pessoal')).map(g => {
     const cs = S.categorias.filter(c => c.tipo === tipo && c.grupo === g.id);
     if (!cs.length) return '';
     return `<optgroup label="${esc(g.nome)}">${cs.map(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</optgroup>`;
@@ -353,9 +421,10 @@ VIEW.dashboard = () => {
     </div>`;
   }
   const mes = S.ui.mes, e = S.ui.empresa, hoje = hojeISO();
+  const pf = ehPessoal(e);
   const r = resumo(lancs());
   const rAnt = resumo(lancs({ mes: addMes(mes, -1) }));
-  const doFiltro = l => e === 'todas' || l.empresaId === e;
+  const doFiltro = l => noFiltro(l.empresaId, e);
   const pend = S.lancamentos.filter(l => l.status === 'pendente' && doFiltro(l));
   const aPagar = pend.filter(l => l.tipo === 'despesa');
   const vencidas = aPagar.filter(l => l.data < hoje);
@@ -363,7 +432,7 @@ VIEW.dashboard = () => {
 
   // Meta
   const ef = empFiltro();
-  const meta = ef ? Number(ef.meta) || 0 : soma(S.empresas, x => x.meta);
+  const meta = ef ? Number(ef.meta) || 0 : soma(negocios(), x => x.meta);
   let metaHtml = '';
   if (meta > 0) {
     const p = r.receita / meta;
@@ -390,7 +459,7 @@ VIEW.dashboard = () => {
   const donutItems = GRUPOS.despesa.filter(g => r.g[g.id] > 0).map(g => ({ label: g.nome, valor: r.g[g.id], cor: g.cor }));
 
   // Comparativo das empresas
-  const comp = S.empresas.map(x => ({ e: x, r: resumo(lancs({ empresa: x.id })) }));
+  const comp = negocios().map(x => ({ e: x, r: resumo(lancs({ empresa: x.id })) }));
   const maxRec = Math.max(1, ...comp.map(c => c.r.receita));
   const compRows = comp.map(({ e: x, r: rr }) => `
     <tr class="click" data-act="filtrarEmp" data-id="${x.id}" title="Ver só ${esc(x.nome)}">
@@ -429,10 +498,12 @@ VIEW.dashboard = () => {
 
   return `
   <div class="grid kpis">
-    <div class="card kpi" style="--k:#16a34a"><div class="label">Faturamento</div><div class="value">${brl(r.receita)}</div><div class="sub">${deltaHtml(r.receita, rAnt.receita)}</div></div>
+    <div class="card kpi" style="--k:#16a34a"><div class="label">${pf ? 'Receitas' : 'Faturamento'}</div><div class="value">${brl(r.receita)}</div><div class="sub">${deltaHtml(r.receita, rAnt.receita)}</div></div>
     <div class="card kpi" style="--k:#ef4444"><div class="label">Despesas</div><div class="value">${brl(r.despesa)}</div><div class="sub">${deltaHtml(r.despesa, rAnt.despesa, true)}</div></div>
-    <div class="card kpi" style="--k:${r.resultado >= 0 ? '#f59e0b' : '#dc2626'}"><div class="label">Resultado</div><div class="value ${r.resultado >= 0 ? '' : 'neg'}">${brl(r.resultado)}</div><div class="sub">Margem ${pct(r.margem)}</div></div>
-    <div class="card kpi" style="--k:#8b5cf6"><div class="label">CMV · Folha</div><div class="value">${pct(r.cmvPct)} · ${pct(r.pessoalPct)}</div><div class="sub">do faturamento</div></div>
+    <div class="card kpi" style="--k:${r.resultado >= 0 ? '#f59e0b' : '#dc2626'}"><div class="label">${pf ? 'Saldo do mês' : 'Resultado'}</div><div class="value ${r.resultado >= 0 ? '' : 'neg'}">${brl(r.resultado)}</div><div class="sub">Margem ${pct(r.margem)}</div></div>
+    ${pf
+      ? `<div class="card kpi" style="--k:#8b5cf6"><div class="label">Gastos / receitas</div><div class="value">${pct(r.receita ? r.despesa / r.receita : NaN)}</div><div class="sub">quanto da renda foi gasto</div></div>`
+      : `<div class="card kpi" style="--k:#8b5cf6"><div class="label">CMV · Folha</div><div class="value">${pct(r.cmvPct)} · ${pct(r.pessoalPct)}</div><div class="sub">do faturamento</div></div>`}
     <div class="card kpi" style="--k:#dc2626"><div class="label">A pagar (aberto)</div><div class="value">${brl(soma(aPagar, l => l.valor))}</div><div class="sub">${vencidas.length ? `<span class="neg">${vencidas.length} vencida(s)</span>` : 'nenhuma vencida'}</div></div>
     <div class="card kpi" style="--k:#0d9488"><div class="label">A receber (aberto)</div><div class="value">${brl(soma(aReceber, l => l.valor))}</div><div class="sub">${aReceber.length} lançamento(s)</div></div>
   </div>
@@ -552,7 +623,7 @@ VIEW.contas = () => {
   const tab = S.ui.contasTab || 'despesa';
   const hoje = hojeISO(), em7 = addDias(hoje, 7);
   const e = S.ui.empresa;
-  const pend = S.lancamentos.filter(l => l.status === 'pendente' && l.tipo === tab && (e === 'todas' || l.empresaId === e))
+  const pend = S.lancamentos.filter(l => l.status === 'pendente' && l.tipo === tab && noFiltro(l.empresaId, e))
     .sort((a, b) => a.data.localeCompare(b.data));
   const blocos = [
     ['⏰ Vencidas', pend.filter(l => l.data < hoje), 'bad'],
@@ -587,9 +658,9 @@ VIEW.contas = () => {
 /* ===== Fechamento de caixa ===== */
 VIEW.caixa = () => {
   const e = S.ui.empresa;
-  const empSel = e !== 'todas' ? e : (S.empresas.find(x => x.id !== 'qg') || S.empresas[0])?.id;
+  const empSel = e !== 'todas' && !ehPessoal(e) ? e : (negocios().find(x => x.id !== 'qg') || negocios()[0])?.id;
   const defCat = empSel === 'arena' ? 'c_bebidas_rec' : 'c_salao';
-  const cxs = S.caixas.filter(c => c.data.startsWith(S.ui.mes) && (e === 'todas' || c.empresaId === e))
+  const cxs = S.caixas.filter(c => c.data.startsWith(S.ui.mes) && noFiltro(c.empresaId, e))
     .sort((a, b) => b.data.localeCompare(a.data) || a.empresaId.localeCompare(b.empresaId));
   const totMes = soma(cxs, c => c.total);
   const dias = new Set(cxs.map(c => c.data)).size;
@@ -603,7 +674,7 @@ VIEW.caixa = () => {
     <div class="card"><h3>💵 Novo fechamento de caixa</h3>
       <form id="fCaixa">
         <div class="form-grid g3">
-          <label class="f">Empresa<select name="empresaId">${optsEmpresas(empSel)}</select></label>
+          <label class="f">Empresa<select name="empresaId">${optsEmpresas(empSel, false, true)}</select></label>
           <label class="f">Data<input type="date" name="data" value="${S.ui.mes === mesAtual() ? hojeISO() : S.ui.mes + '-01'}" required></label>
           <label class="f">Categoria das vendas<select name="categoriaId">${optsCategorias('receita', defCat)}</select></label>
           ${FORMAS_CAIXA.map(f => `<label class="f">${f.n} (R$)<input type="number" step="0.01" min="0" name="v_${f.k}" placeholder="0,00"></label>`).join('')}
@@ -689,7 +760,7 @@ VIEW.dre = () => {
   const per = S.ui.drePer || 'mes';
   const chave = per === 'ano' ? S.ui.mes.slice(0, 4) : S.ui.mes;
   const titulo = per === 'ano' ? `Acumulado de ${chave}` : nomeMes(S.ui.mes);
-  const cols = [...S.empresas.map(e => ({ nome: e.nome, cor: e.cor, r: resumo(lancs({ mes: chave, empresa: e.id })) })),
+  const cols = [...negocios().map(e => ({ nome: e.nome, cor: e.cor, r: resumo(lancs({ mes: chave, empresa: e.id })) })),
     { nome: 'Consolidado', cor: '#111827', r: resumo(lancs({ mes: chave, empresa: 'todas' })), total: true }];
   const linhas = cols.map(c => dreLinhas(c.r));
   let body = '';
@@ -752,10 +823,10 @@ AFTER.dre = () => {
 VIEW.funcionarios = () => {
   const e = S.ui.empresa;
   const verInat = S.ui.verInativos;
-  const lista = S.funcionarios.filter(f => (e === 'todas' || f.empresaId === e) && (verInat || f.ativo))
+  const lista = S.funcionarios.filter(f => noFiltro(f.empresaId, e) && (verInat || f.ativo))
     .sort((a, b) => a.empresaId.localeCompare(b.empresaId) || a.nome.localeCompare(b.nome));
-  const pagoMes = id => soma(lancs({ empresa: 'todas' }).filter(l => l.funcionarioId === id && l.tipo === 'despesa'), l => l.valor);
-  const empsVis = S.empresas.filter(x => e === 'todas' || x.id === e);
+  const pagoMes = id => soma(S.lancamentos.filter(l => l.data.startsWith(S.ui.mes) && l.funcionarioId === id && l.tipo === 'despesa'), l => l.valor);
+  const empsVis = S.empresas.filter(x => noFiltro(x.id, e));
   const cards = empsVis.map(x => {
     const fs = S.funcionarios.filter(f => f.empresaId === x.id && f.ativo);
     const folhaFixa = soma(fs, f => f.salario);
@@ -834,7 +905,7 @@ function extratoFuncionario(id) {
 /* ===== Contas fixas ===== */
 VIEW.fixas = () => {
   const e = S.ui.empresa;
-  const lista = S.fixas.filter(f => e === 'todas' || f.empresaId === e).sort((a, b) => a.empresaId.localeCompare(b.empresaId) || a.dia - b.dia);
+  const lista = S.fixas.filter(f => noFiltro(f.empresaId, e)).sort((a, b) => a.empresaId.localeCompare(b.empresaId) || a.dia - b.dia);
   const geradas = f => S.lancamentos.find(l => l.fixaId === f.id && l.data.startsWith(S.ui.mes));
   const totD = soma(lista.filter(f => f.ativo && f.tipo === 'despesa'), f => f.valor);
   const totR = soma(lista.filter(f => f.ativo && f.tipo === 'receita'), f => f.valor);
@@ -880,7 +951,7 @@ function abrirFixa(id) {
       <label class="f">Tipo<select name="tipo"><option value="despesa" ${f.tipo === 'despesa' ? 'selected' : ''}>Despesa</option><option value="receita" ${f.tipo === 'receita' ? 'selected' : ''}>Receita</option></select></label>
       <label class="f">Empresa<select name="empresaId">${optsEmpresas(f.empresaId)}</select></label>
       <label class="f full">Descrição<input name="descricao" value="${esc(f.descricao)}" required placeholder="Ex.: Aluguel do ponto"></label>
-      <label class="f">Categoria<select name="categoriaId">${optsCategorias(f.tipo, f.categoriaId)}</select></label>
+      <label class="f">Categoria<select name="categoriaId">${optsCategorias(f.tipo, f.categoriaId, escopoDe(f.empresaId))}</select></label>
       <label class="f">Valor (R$)<input type="number" step="0.01" min="0" name="valor" value="${f.valor}" required></label>
       <label class="f">Dia do vencimento<input type="number" min="1" max="31" name="dia" value="${f.dia}" required></label>
       <label class="f">Forma<select name="forma">${optsLista(FORMAS, f.forma)}</select></label>
@@ -888,7 +959,9 @@ function abrirFixa(id) {
       <label class="chk full"><input type="checkbox" name="ativo" ${f.ativo ? 'checked' : ''}> Ativa (desmarque para pausar)</label>
     </div><div class="foot"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn primary">Salvar</button></div></form>`);
   const fm = $('#fFixa');
-  fm.tipo.addEventListener('change', () => (fm.categoriaId.innerHTML = optsCategorias(fm.tipo.value)));
+  const recats = () => (fm.categoriaId.innerHTML = optsCategorias(fm.tipo.value, fm.categoriaId.value, escopoDe(fm.empresaId.value)));
+  fm.tipo.addEventListener('change', recats);
+  fm.empresaId.addEventListener('change', recats);
   fm.addEventListener('submit', ev => {
     ev.preventDefault();
     const d = { tipo: fm.tipo.value, empresaId: fm.empresaId.value, descricao: fm.descricao.value.trim(), categoriaId: fm.categoriaId.value, valor: r2(fm.valor.value), dia: Math.min(31, Math.max(1, +fm.dia.value)), forma: fm.forma.value, fornecedor: fm.fornecedor.value.trim(), ativo: fm.ativo.checked };
@@ -901,7 +974,7 @@ function abrirFixa(id) {
 VIEW.categorias = () => {
   const uso = {};
   S.lancamentos.forEach(l => (uso[l.categoriaId] = (uso[l.categoriaId] || 0) + 1));
-  const bloco = tipo => GRUPOS[tipo].map(g => {
+  const bloco = (tipo, pf = false) => GRUPOS[tipo].filter(g => !!g.pf === pf).map(g => {
     const cs = S.categorias.filter(c => c.tipo === tipo && c.grupo === g.id);
     return `<div class="section-title"><span style="width:10px;height:10px;border-radius:3px;background:${g.cor};display:inline-block"></span>${g.nome}</div>
       <div class="cat-list">${cs.map(c => `<div class="cat-item"><span>${esc(c.nome)}</span><small class="muted">${uso[c.id] || 0} lanç.</small>
@@ -912,18 +985,25 @@ VIEW.categorias = () => {
   <div class="grid cols-2e">
     <div class="card"><h3><span class="pos">Receitas</span><button class="btn sm primary" data-act="novaCat" data-id="receita">+ Categoria</button></h3>${bloco('receita')}</div>
     <div class="card"><h3><span class="neg">Despesas</span><button class="btn sm primary" data-act="novaCat" data-id="despesa">+ Categoria</button></h3>${bloco('despesa')}</div>
+  </div>
+  <div class="card" style="border-top:4px solid #0891b2"><h3>🏠 Pessoal <small>fora dos números do grupo</small></h3>
+    <div class="grid cols-2e" style="margin:0">
+      <div><h3 style="font-size:14px;margin:0;display:flex;justify-content:space-between"><span class="pos">Receitas pessoais</span><button class="btn sm primary" data-act="novaCat" data-id="receita:pf">+ Categoria</button></h3>${bloco('receita', true)}</div>
+      <div><h3 style="font-size:14px;margin:0;display:flex;justify-content:space-between"><span class="neg">Despesas pessoais</span><button class="btn sm primary" data-act="novaCat" data-id="despesa:pf">+ Categoria</button></h3>${bloco('despesa', true)}</div>
+    </div>
   </div>`;
 };
-function abrirCategoria(id, tipoNovo) {
-  const c = id ? cat(id) : { tipo: tipoNovo || 'despesa', grupo: GRUPOS[tipoNovo || 'despesa'][0].id, nome: '' };
+function abrirCategoria(id, tipoNovo = 'despesa') {
+  const [tn, escopo] = tipoNovo.split(':');
+  const c = id ? cat(id) : { tipo: tn, grupo: GRUPOS[tn].find(g => !!g.pf === (escopo === 'pf')).id, nome: '' };
   openModal(`<h2>${id ? 'Editar' : 'Nova'} categoria <button class="x" data-act="fechar">×</button></h2>
     <form id="fCat"><div class="form-grid">
       <label class="f">Tipo<select name="tipo" ${id ? 'disabled' : ''}><option value="receita" ${c.tipo === 'receita' ? 'selected' : ''}>Receita</option><option value="despesa" ${c.tipo === 'despesa' ? 'selected' : ''}>Despesa</option></select></label>
-      <label class="f">Grupo (linha da DRE)<select name="grupo">${GRUPOS[c.tipo].map(g => `<option value="${g.id}" ${g.id === c.grupo ? 'selected' : ''}>${g.nome}</option>`).join('')}</select></label>
+      <label class="f">Grupo (linha da DRE)<select name="grupo">${GRUPOS[c.tipo].map(g => `<option value="${g.id}" ${g.id === c.grupo ? 'selected' : ''}>${g.pf ? 'Pessoal › ' : ''}${g.nome}</option>`).join('')}</select></label>
       <label class="f full">Nome<input name="nome" value="${esc(c.nome)}" required></label>
     </div><div class="foot"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn primary">Salvar</button></div></form>`);
   const fm = $('#fCat');
-  fm.tipo.addEventListener('change', () => (fm.grupo.innerHTML = GRUPOS[fm.tipo.value].map(g => `<option value="${g.id}">${g.nome}</option>`).join('')));
+  fm.tipo.addEventListener('change', () => (fm.grupo.innerHTML = GRUPOS[fm.tipo.value].map(g => `<option value="${g.id}">${g.pf ? 'Pessoal › ' : ''}${g.nome}</option>`).join('')));
   fm.addEventListener('submit', ev => {
     ev.preventDefault();
     if (id) Object.assign(c, { grupo: fm.grupo.value, nome: fm.nome.value.trim() });
@@ -940,7 +1020,7 @@ VIEW.empresas = () => `
     return `<div class="card emp-card" style="--c:${x.cor}">
       <div class="head"><div class="ico">${x.icone || '🏪'}</div><div style="flex:1"><strong>${esc(x.nome)}</strong><small class="muted">${esc(x.segmento)}</small></div>
         <button class="btn sm ghost" data-act="editEmp" data-id="${x.id}">✏️</button></div>
-      <div class="stat-row"><span>Faturamento (${MESES[+S.ui.mes.slice(5) - 1].slice(0, 3)})</span><b>${brl(r.receita)}</b></div>
+      <div class="stat-row"><span>${x.tipo === 'pessoal' ? 'Receitas' : 'Faturamento'} (${MESES[+S.ui.mes.slice(5) - 1].slice(0, 3)})</span><b>${brl(r.receita)}</b></div>
       <div class="stat-row"><span>Despesas</span><b>${brl(r.despesa)}</b></div>
       <div class="stat-row"><span>Resultado</span><b class="${r.resultado >= 0 ? 'pos' : 'neg'}">${brl(r.resultado)}</b></div>
       <div class="stat-row"><span>Meta mensal</span><b>${x.meta ? brl(x.meta) : '—'}</b></div>
@@ -956,6 +1036,7 @@ function abrirEmpresa(id) {
     <form id="fEmp"><div class="form-grid">
       <label class="f">Nome<input name="nome" value="${esc(x.nome)}" required></label>
       <label class="f">Segmento<input name="segmento" value="${esc(x.segmento)}"></label>
+      <label class="f full">Tipo<select name="tipo"><option value="empresa">Empresa (entra nos números do grupo)</option><option value="pessoal" ${x.tipo === 'pessoal' ? 'selected' : ''}>Pessoal (fora dos números do grupo)</option></select></label>
       <label class="f">Ícone (emoji)<input name="icone" value="${esc(x.icone)}" maxlength="4"></label>
       <label class="f">Cor<input type="color" name="cor" value="${esc(x.cor)}" style="padding:2px"></label>
       <label class="f full">Meta de faturamento mensal (R$)<input type="number" step="0.01" min="0" name="meta" value="${x.meta || ''}"></label>
@@ -964,7 +1045,7 @@ function abrirEmpresa(id) {
   $('#fEmp').addEventListener('submit', ev => {
     ev.preventDefault();
     const fm = ev.target;
-    const d = { nome: fm.nome.value.trim(), segmento: fm.segmento.value.trim(), icone: fm.icone.value.trim(), cor: fm.cor.value, meta: r2(fm.meta.value) };
+    const d = { tipo: fm.tipo.value, nome: fm.nome.value.trim(), segmento: fm.segmento.value.trim(), icone: fm.icone.value.trim(), cor: fm.cor.value, meta: r2(fm.meta.value) };
     if (id) Object.assign(x, d); else S.empresas.push({ id: 'e_' + uid(), ...d });
     save(); closeModal(); render(); toast('Empresa salva');
   });
@@ -1026,7 +1107,7 @@ function abrirLancamento(pre = {}, id = null) {
   }, pre);
   if (!l) return;
   const fornecedores = [...new Set(S.lancamentos.map(x => x.fornecedor).filter(Boolean))].sort().slice(0, 300);
-  const empsRateio = S.empresas.filter(x => x.id !== 'qg');
+  const empsRateio = negocios().filter(x => x.id !== 'qg');
   openModal(`<h2>${id ? 'Editar lançamento' : 'Novo lançamento'} <button class="x" data-act="fechar">×</button></h2>
     <form id="fLanc">
       <div class="seg" style="margin-bottom:14px">
@@ -1034,8 +1115,8 @@ function abrirLancamento(pre = {}, id = null) {
         <button type="button" data-v="despesa" class="${l.tipo === 'despesa' ? 'on' : ''}">↓ Despesa</button>
       </div>
       <div class="form-grid">
-        <label class="f">Empresa<select name="empresaId">${optsEmpresas(l.empresaId)}</select></label>
-        <label class="f">Categoria<select name="categoriaId" required>${optsCategorias(l.tipo, l.categoriaId)}</select></label>
+        <label class="f">Empresa / Pessoal<select name="empresaId">${optsEmpresas(l.empresaId)}</select></label>
+        <label class="f">Categoria<select name="categoriaId" required>${optsCategorias(l.tipo, l.categoriaId, escopoDe(l.empresaId))}</select></label>
         <label class="f full">Descrição<input name="descricao" value="${esc(l.descricao)}" placeholder="Ex.: Compra de carne – semana 2" required></label>
         <label class="f">Valor (R$)<input type="number" step="0.01" min="0.01" name="valor" value="${l.valor}" required></label>
         <label class="f">Data / vencimento<input type="date" name="data" value="${esc(l.data)}" required></label>
@@ -1075,9 +1156,13 @@ function abrirLancamento(pre = {}, id = null) {
   $$('.seg button', fm).forEach(b => b.addEventListener('click', () => {
     tipo = b.dataset.v;
     $$('.seg button', fm).forEach(x => x.classList.toggle('on', x === b));
-    fm.categoriaId.innerHTML = optsCategorias(tipo);
+    fm.categoriaId.innerHTML = optsCategorias(tipo, '', escopoDe(fm.empresaId.value));
     atualizaFunc(); atualizaRateio();
   }));
+  fm.empresaId.addEventListener('change', () => {
+    fm.categoriaId.innerHTML = optsCategorias(tipo, fm.categoriaId.value, escopoDe(fm.empresaId.value));
+    atualizaFunc();
+  });
   fm.categoriaId.addEventListener('change', atualizaFunc);
   fm.addEventListener('input', atualizaRateio);
   atualizaFunc(); atualizaRateio();
@@ -1255,8 +1340,11 @@ function renderNav() {
     h += `<div class="sep">${t}</div>`;
     h += vs.map(v => `<a data-act="goto" data-id="${v}" class="${S.ui.view === v ? 'active' : ''}"><span class="ico">${VIEWS[v].i}</span>${VIEWS[v].t.split(' (')[0]}</a>`).join('');
   }
-  h += `<div class="sep">Empresas</div><a data-act="setEmp" data-id="todas" class="${S.ui.empresa === 'todas' ? 'active' : ''}"><span class="dot" style="background:conic-gradient(${S.empresas.map((e, i, a) => `${e.cor} ${i / a.length * 100}% ${(i + 1) / a.length * 100}%`).join(',')})"></span>Todas (grupo)</a>`;
-  h += S.empresas.map(e => `<a data-act="setEmp" data-id="${e.id}" class="${S.ui.empresa === e.id ? 'active' : ''}"><span class="dot" style="background:${e.cor}"></span>${esc(e.nome)}</a>`).join('');
+  const item = e => `<a data-act="setEmp" data-id="${e.id}" class="${S.ui.empresa === e.id ? 'active' : ''}"><span class="dot" style="background:${e.cor}"></span>${esc(e.nome)}</a>`;
+  const neg = negocios(), pes = S.empresas.filter(e => e.tipo === 'pessoal');
+  h += `<div class="sep">Empresas</div><a data-act="setEmp" data-id="todas" class="${S.ui.empresa === 'todas' ? 'active' : ''}"><span class="dot" style="background:conic-gradient(${neg.map((e, i, a) => `${e.cor} ${i / a.length * 100}% ${(i + 1) / a.length * 100}%`).join(',')})"></span>Todas (grupo)</a>`;
+  h += neg.map(item).join('');
+  if (pes.length) h += `<div class="sep">Pessoal</div>` + pes.map(item).join('');
   $('#nav').innerHTML = h;
 }
 ACT.setEmp = id => { S.ui.empresa = id; save(); render(); };
@@ -1314,6 +1402,10 @@ function gerarExemplo() {
     FX('grill', 'c_emprestimo', 'Parcela empréstimo da reforma', 2300, 28),
     FX('arena', 'c_quadra', 'Mensalistas da quadra (grupos fixos)', 4800, 5, 'receita', 'PIX'),
     FX('arena', 'c_dedetizacao', 'Dedetização mensal', 180, 25), FX('rota05', 'c_dedetizacao', 'Dedetização mensal', 150, 25),
+    FX('pessoal', 'p_condominio', 'Condomínio', 650, 10), FX('pessoal', 'p_escola', 'Escola das crianças', 1850, 10),
+    FX('pessoal', 'p_plano_saude', 'Plano de saúde da família', 1100, 15), FX('pessoal', 'p_internet_casa', 'Internet + celulares', 260, 15),
+    FX('pessoal', 'p_carro_parcela', 'Parcela do carro', 1900, 20), FX('pessoal', 'p_academia', 'Academia', 180, 5),
+    FX('pessoal', 'p_assinaturas', 'Streaming e apps', 95, 8, 'despesa', 'Cartão de crédito'),
   ];
 
   const perfis = {
@@ -1396,6 +1488,17 @@ function gerarExemplo() {
     }
     const vale = st.funcionarios[Math.floor(R(0, st.funcionarios.length))];
     if (vale.salario) add({ tipo: 'despesa', empresaId: vale.empresaId, categoriaId: 'c_vales', descricao: `Vale – ${vale.nome}`, valor: 200, data: `${mes}-17`, forma: 'PIX', funcionarioId: vale.id });
+    // Pessoal (fora do grupo): recebe a retirada do QG
+    add({ tipo: 'receita', empresaId: 'pessoal', categoriaId: 'p_prolabore', descricao: 'Retirada das empresas', valor: 10000, data: `${mes}-10`, forma: 'Transferência' });
+    [6, 20].forEach(d => add({ tipo: 'despesa', empresaId: 'pessoal', categoriaId: 'p_mercado', descricao: 'Supermercado', valor: R(650, 1100), data: `${mes}-${pad(d)}`, forma: 'Cartão de crédito', fornecedor: 'Supermercado' }));
+    add({ tipo: 'despesa', empresaId: 'pessoal', categoriaId: 'p_feira', descricao: 'Feira e açougue', valor: R(250, 450), data: `${mes}-13`, forma: 'PIX' });
+    add({ tipo: 'despesa', empresaId: 'pessoal', categoriaId: 'p_energia_casa', descricao: 'Energia da casa', valor: R(320, 520), data: `${mes}-12`, forma: 'Boleto', fornecedor: 'Equatorial' });
+    add({ tipo: 'despesa', empresaId: 'pessoal', categoriaId: 'p_agua_casa', descricao: 'Água da casa', valor: R(90, 160), data: `${mes}-18`, forma: 'Boleto', fornecedor: 'CAEMA' });
+    add({ tipo: 'despesa', empresaId: 'pessoal', categoriaId: 'p_combustivel', descricao: 'Combustível', valor: R(450, 800), data: `${mes}-09`, forma: 'Cartão de crédito' });
+    add({ tipo: 'despesa', empresaId: 'pessoal', categoriaId: 'p_restaurantes', descricao: 'Restaurantes e delivery', valor: R(250, 650), data: `${mes}-16`, forma: 'Cartão de crédito' });
+    add({ tipo: 'despesa', empresaId: 'pessoal', categoriaId: 'p_lazer', descricao: 'Passeio de fim de semana', valor: R(150, 700), data: `${mes}-22`, forma: 'PIX' });
+    add({ tipo: 'despesa', empresaId: 'pessoal', categoriaId: 'p_farmacia', descricao: 'Farmácia', valor: R(80, 300), data: `${mes}-11`, forma: 'Cartão de débito' });
+    add({ tipo: 'despesa', empresaId: 'pessoal', categoriaId: 'p_investimentos', descricao: 'Aplicação mensal', valor: 1000, data: `${mes}-11`, forma: 'Transferência' });
     // QG / sócios
     add({ tipo: 'despesa', empresaId: 'qg', categoriaId: 'c_prolabore', descricao: 'Retirada dos sócios', valor: 10000, data: `${mes}-10`, forma: 'Transferência' });
     add({ tipo: 'despesa', empresaId: 'qg', categoriaId: 'c_bancarias', descricao: 'Tarifas bancárias', valor: R(60, 140), data: `${mes}-02`, forma: 'Transferência', fornecedor: 'Banco' });
