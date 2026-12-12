@@ -1,15 +1,16 @@
 'use strict';
 /* =====================================================================
-   Sincronização com o Supabase.
+   Sincronização com a API própria (Cloudflare Worker + banco D1).
    - Sem js/config.js preenchido, o sistema funciona só no navegador (modo local).
-   - Com config, exige login e guarda cada registro numa linha da tabela "registros".
+   - Com config, exige login e guarda cada registro numa linha do banco.
    - Envia só o que mudou (diferença contra o último estado sincronizado).
    ===================================================================== */
 const CFG_NUVEM = window.CONFIG_NUVEM || {};
+const TOKEN_KEY = 'gestaoGrupo.token';
 
 const Nuvem = {
-  ativo: !!(CFG_NUVEM.url && CFG_NUVEM.chave),
-  cli: null,
+  ativo: !!CFG_NUVEM.api,
+  token: localStorage.getItem(TOKEN_KEY),
   user: null,
   snap: new Map(),
   timer: null,
@@ -19,26 +20,43 @@ const Nuvem = {
   ultimaBaixa: 0,
   COLS: ['empresas', 'categorias', 'lancamentos', 'funcionarios', 'fixas', 'caixas'],
 
-  /* ---------- Início ---------- */
+  /* ---------- Comunicação ---------- */
+  async req(caminho, { metodo = 'GET', corpo } = {}) {
+    let r;
+    try {
+      r = await fetch(CFG_NUVEM.api.replace(/\/+$/, '') + caminho, {
+        method: metodo,
+        headers: { 'Content-Type': 'application/json', ...(this.token ? { Authorization: 'Bearer ' + this.token } : {}) },
+        body: corpo ? JSON.stringify(corpo) : undefined,
+      });
+    } catch {
+      throw Object.assign(new Error('Sem conexão com o servidor. Verifique a internet.'), { rede: true });
+    }
+    let dados = null;
+    try { dados = await r.json(); } catch { /* sem corpo */ }
+    if (r.status === 401 && caminho !== '/login') this.expirou();
+    if (!r.ok) throw Object.assign(new Error(dados?.erro || `Erro ${r.status}`), { status: r.status });
+    return dados;
+  },
+
+  /* ---------- Início / login ---------- */
   async iniciar() {
     $('#fLogin').addEventListener('submit', ev => this.entrar(ev));
-    if (!window.supabase?.createClient) {
-      this.tela('login');
-      this.msgLogin('Não foi possível conectar. Verifique a internet e recarregue a página.');
-      return;
-    }
-    this.cli = window.supabase.createClient(CFG_NUVEM.url, CFG_NUVEM.chave, { auth: { persistSession: true, autoRefreshToken: true } });
-    const { data } = await this.cli.auth.getSession();
-    this.user = data.session?.user || null;
-    if (!this.user) { this.tela('login'); return; }
-    await this.carregar();
-
     window.addEventListener('beforeunload', ev => {
       if (this.timer || this.enviando || this.retry) { this.enviar(); ev.preventDefault(); ev.returnValue = ''; }
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && Date.now() - this.ultimaBaixa > 120000) this.atualizar(true);
+      if (document.visibilityState === 'visible' && this.user && Date.now() - this.ultimaBaixa > 120000) this.atualizar(true);
     });
+    if (!this.token) { this.tela('login'); return; }
+    this.tela('carregando');
+    try {
+      this.user = await this.req('/me');
+      await this.carregar();
+    } catch (e) {
+      if (e.status === 401) return; // expirou() já mostrou o login
+      this.tela('carregando', `⚠️ ${esc(e.message)}<br><br><button class="btn primary" onclick="location.reload()">Tentar de novo</button>`);
+    }
   },
 
   async entrar(ev) {
@@ -47,33 +65,45 @@ const Nuvem = {
     const bt = fm.querySelector('button');
     bt.disabled = true; this.msgLogin('');
     try {
-      const { data, error } = await this.cli.auth.signInWithPassword({ email: fm.email.value.trim(), password: fm.senha.value });
-      if (error) throw error;
-      this.user = data.user;
+      const r = await this.req('/login', { metodo: 'POST', corpo: { email: fm.email.value.trim(), senha: fm.senha.value } });
       fm.senha.value = '';
+      this.token = r.token;
+      localStorage.setItem(TOKEN_KEY, r.token);
+      this.user = { email: r.email, nome: r.nome };
+      if (this.snap.size) await this.enviar(); // sessão tinha expirado com alterações pendentes
       await this.carregar();
     } catch (e) {
-      this.msgLogin(/invalid login/i.test(e.message) ? 'E-mail ou senha incorretos.' : 'Erro ao entrar: ' + e.message);
+      this.msgLogin(e.message);
     } finally { bt.disabled = false; }
+  },
+
+  expirou() {
+    this.token = null;
+    this.user = null;
+    localStorage.removeItem(TOKEN_KEY);
+    clearTimeout(this.timer); this.timer = null;
+    clearTimeout(this.retry); this.retry = null;
+    this.tela('login');
+    this.msgLogin('Sua sessão expirou. Entre de novo para continuar.');
   },
 
   async sair() {
     if (this.timer || this.retry) { clearTimeout(this.timer); this.timer = null; await this.enviar(); }
-    await this.cli.auth.signOut();
+    try { await this.req('/logout', { metodo: 'POST' }); } catch { /* ignora */ }
+    localStorage.removeItem(TOKEN_KEY);
     const ui = S.ui;
     S = novoEstado(); S.ui = ui;
-    localStorage.setItem(KEY, JSON.stringify(S)); // remove os dados financeiros deste navegador
+    localStorage.setItem(KEY, JSON.stringify(S)); // tira os dados financeiros deste navegador
     location.reload();
   },
 
   /* ---------- Download ---------- */
   async baixarTudo() {
-    const todas = [], P = 1000;
+    const todas = [], P = 2000;
     for (let de = 0; ; de += P) {
-      const { data, error } = await this.cli.from('registros').select('colecao,id,dados').order('colecao').order('id').range(de, de + P - 1);
-      if (error) throw error;
-      todas.push(...data);
-      if (data.length < P) break;
+      const { linhas } = await this.req(`/registros?de=${de}&qtd=${P}`);
+      todas.push(...linhas);
+      if (linhas.length < P) break;
     }
     return todas;
   },
@@ -81,15 +111,6 @@ const Nuvem = {
   async carregar(silencioso = false) {
     if (!silencioso) this.tela('carregando');
     try {
-      const { data: membro, error: em } = await this.cli.from('membros').select('user_id').eq('user_id', this.user.id).maybeSingle();
-      if (em) throw em;
-      if (!membro) {
-        await this.cli.auth.signOut();
-        this.user = null;
-        this.tela('login');
-        this.msgLogin('Este usuário ainda não tem acesso aos dados. Peça ao administrador para incluí-lo na tabela "membros" do Supabase.');
-        return;
-      }
       const linhas = await this.baixarTudo();
       const ui = S.ui;
       let enviarDepois = false;
@@ -103,9 +124,10 @@ const Nuvem = {
       } else {
         const st = novoEstado();
         this.COLS.forEach(c => (st[c] = []));
-        for (const r of linhas) {
-          if (r.colecao === 'config') st.config = Object.assign(st.config, r.dados);
-          else if (st[r.colecao]) st[r.colecao].push(r.dados);
+        for (const [c, , dados] of linhas) {
+          const obj = JSON.parse(dados);
+          if (c === 'config') st.config = Object.assign(st.config, obj);
+          else if (st[c]) st[c].push(obj);
         }
         st.ui = ui;
         S = st;
@@ -115,20 +137,21 @@ const Nuvem = {
       this.ultimaBaixa = Date.now();
       this.tela(null);
       this.rodape();
-      if (!silencioso || !$('#modalBg').classList.contains('open')) render();
+      render();
       this.status('ok');
       if (enviarDepois) this.enviar();
     } catch (e) {
       console.error(e);
+      if (e.status === 401) return;
       if (silencioso) { this.status('erro', 'Falha ao atualizar'); return; }
-      this.tela('carregando', `⚠️ Não foi possível carregar os dados.<br><small class="muted">${esc(e.message || e)}</small><br><br><button class="btn primary" onclick="Nuvem.carregar()">Tentar de novo</button> <button class="btn" onclick="Nuvem.sair()">Sair</button>`);
+      this.tela('carregando', `⚠️ Não foi possível carregar os dados.<br><small class="muted">${esc(e.message)}</small><br><br><button class="btn primary" onclick="Nuvem.carregar()">Tentar de novo</button> <button class="btn" onclick="Nuvem.sair()">Sair</button>`);
     }
   },
 
-  /** Baixa de novo da nuvem (só se não houver nada pendente de envio). */
+  /** Baixa de novo da nuvem (antes envia o que estiver pendente). */
   async atualizar(silencioso = false) {
     if (!this.user) return;
-    if (this.timer || this.enviando || this.retry) { await this.enviar(); if (this.retry) return; }
+    if (this.timer || this.enviando || this.retry) { clearTimeout(this.timer); this.timer = null; await this.enviar(); if (this.retry) return; }
     if (silencioso && $('#modalBg').classList.contains('open')) return; // não atrapalha quem está editando
     this.status('salvando', 'Atualizando…');
     await this.carregar(true);
@@ -158,33 +181,32 @@ const Nuvem = {
     this.status('salvando', 'Salvando…');
     try {
       const atual = this.linhas(S);
-      const ups = [], dels = {};
+      const ops = [];
       for (const [k, v] of atual) {
         if (this.snap.get(k) === v) continue;
         const i = k.indexOf('|');
-        ups.push({ colecao: k.slice(0, i), id: k.slice(i + 1), dados: JSON.parse(v) });
+        ops.push(['u', k.slice(0, i), k.slice(i + 1), v]);
       }
       for (const k of this.snap.keys()) {
         if (atual.has(k)) continue;
         const i = k.indexOf('|');
-        (dels[k.slice(0, i)] ||= []).push(k.slice(i + 1));
+        ops.push(['d', k.slice(0, i), k.slice(i + 1)]);
       }
-      for (let i = 0; i < ups.length; i += 400) {
-        const { error } = await this.cli.from('registros').upsert(ups.slice(i, i + 400));
-        if (error) throw error;
-      }
-      for (const [c, ids] of Object.entries(dels)) {
-        for (let i = 0; i < ids.length; i += 150) {
-          const { error } = await this.cli.from('registros').delete().eq('colecao', c).in('id', ids.slice(i, i + 150));
-          if (error) throw error;
-        }
+      for (let i = 0; i < ops.length; i += 400) {
+        const lote = ops.slice(i, i + 400);
+        await this.req('/sync', {
+          metodo: 'POST',
+          corpo: { ups: lote.filter(o => o[0] === 'u').map(o => o.slice(1)), dels: lote.filter(o => o[0] === 'd').map(o => o.slice(1)) },
+        });
       }
       this.snap = atual;
       this.status('ok');
     } catch (e) {
       console.error('Falha ao salvar na nuvem', e);
-      this.status('erro', 'Não salvo — tentando de novo');
-      this.retry = setTimeout(() => { this.retry = null; this.enviar(); }, 15000);
+      if (e.status !== 401) {
+        this.status('erro', 'Não salvo — tentando de novo');
+        this.retry = setTimeout(() => { this.retry = null; this.enviar(); }, 15000);
+      }
     } finally {
       this.enviando = false;
       if (this.denovo) { this.denovo = false; this.agendar(); }
@@ -207,6 +229,6 @@ const Nuvem = {
     el.title = tipo === 'erro' ? 'Clique para tentar de novo' : 'Clique para buscar as alterações mais recentes';
   },
   rodape() {
-    $('.side-foot').innerHTML = `Conectado como<br><b style="color:#e2e8f0">${esc(this.user.email)}</b><br><a data-act="sair">Sair</a> · <a data-act="goto" data-id="config">Backup</a>`;
+    $('.side-foot').innerHTML = `Conectado como<br><b style="color:#e2e8f0">${esc(this.user.nome || this.user.email)}</b><br><a data-act="sair">Sair</a> · <a data-act="goto" data-id="config">Backup</a>`;
   },
 };

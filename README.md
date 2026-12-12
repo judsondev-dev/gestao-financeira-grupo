@@ -1,30 +1,42 @@
 # Gestão Financeira do Grupo
 
-Controle financeiro da Rota 05, Rota Grill, Arena, Food e QG. É feito em HTML, CSS e JavaScript puro, fica hospedado no GitHub Pages e guarda os dados no Supabase.
+Controle financeiro da Rota 05, Rota Grill, Arena, Food e QG.
 
-## Como funciona
+- **Site:** GitHub Pages, em HTML, CSS e JavaScript puro → https://judsondev-dev.github.io/gestao-financeira-grupo/
+- **API e banco:** Cloudflare Worker + D1 (pasta `api/`) → https://gestao-grupo-api.grupo-rota.workers.dev
 
-- Com `js/config.js` vazio, o sistema funciona só no navegador (modo local, sem login).
-- Com a URL e a chave do Supabase preenchidas em `js/config.js`, ele pede login e salva tudo na nuvem.
-- Só acessa os dados quem estiver na tabela `membros`. As regras de segurança (RLS) estão em `supabase/schema.sql`.
+Com `js/config.js` vazio, o sistema funciona só no navegador (modo local, sem login).
 
-## Configurar o Supabase (uma vez)
+## Usuários
 
-1. Crie um projeto em https://supabase.com (plano gratuito).
-2. Em **SQL Editor → New query**, cole todo o conteúdo de `supabase/schema.sql` e clique em **Run**.
-3. Em **Authentication → Sign In / Providers**, desligue **Allow new users to sign up**.
-4. Em **Authentication → Users → Add user → Create new user**, informe e-mail e senha e marque **Auto Confirm User**.
-5. No SQL Editor, libere o acesso desse usuário:
-   ```sql
-   insert into public.membros (user_id, nome)
-   select id, 'Dono' from auth.users where email = 'seu-email@exemplo.com';
-   ```
-6. Em **Project Settings → API** (ou **Data API / API Keys**), copie a **Project URL** e a chave **anon public** ou **publishable**, e coloque as duas em `js/config.js`.
+Não há cadastro aberto: só entra quem for criado pelo script abaixo. Rode na pasta `api`:
 
-Para dar acesso a outra pessoa (sócio, gerente), repita os passos 4 e 5 com o e-mail dela.
+```powershell
+node criar-usuario.mjs
+```
 
-> A chave `anon`/`publishable` pode ficar no código público. Nunca coloque a chave `service_role`/`secret` no site.
+O script pede e-mail, nome e senha. A senha é guardada só como hash (PBKDF2). Para trocar a senha de alguém, rode o mesmo comando com o e-mail da pessoa; isso também desconecta as sessões abertas dela.
 
-## Plano gratuito do Supabase
+Para bloquear alguém:
 
-Um projeto gratuito é **pausado depois de cerca de 7 dias sem uso**. Para reativar, entre no painel do Supabase e clique em "Restore". Com uso diário, isso não acontece.
+```powershell
+npx wrangler d1 execute gestao-grupo --remote --command "UPDATE usuarios SET ativo = 0 WHERE email = 'pessoa@exemplo.com'"
+```
+
+## Atualizar a API
+
+```powershell
+cd api
+npx wrangler deploy
+```
+
+O site atualiza sozinho a cada `git push` na branch `main`.
+
+## Backup do banco
+
+```powershell
+cd api
+npx wrangler d1 export gestao-grupo --remote --output backup.sql
+```
+
+Pelo próprio sistema também dá para exportar um backup: **Backup & Ajustes → Exportar backup**.

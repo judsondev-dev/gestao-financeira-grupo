@@ -1,0 +1,12 @@
+{
+  "name": "gestao-grupo-api",
+  "main": "src/index.js",
+  "compatibility_date": "2025-06-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gestao-grupo",
+      "database_id": "adee56d3-4408-4c57-91d2-f85185e15693"
+    }
+  ]
+}

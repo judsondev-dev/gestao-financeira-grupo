@@ -2,3 +2,7 @@
 backup-*.json
 lancamentos-*.csv
 desktop.ini
+
+.wrangler/
+node_modules/
+.dev.vars

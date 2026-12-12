@@ -978,7 +978,7 @@ VIEW.config = () => {
   <div class="grid cols-2e">
     <div class="card"><h3>💾 Backup dos dados</h3>
       <p class="muted" style="margin-top:0;line-height:1.5">${Nuvem.user
-        ? `Os dados estão salvos <b>na nuvem (Supabase)</b> e aparecem em qualquer computador ou celular depois do login (${kb} KB). Mesmo assim, exporte um backup de vez em quando.`
+        ? `Os dados estão salvos <b>na nuvem (Cloudflare)</b> e aparecem em qualquer computador ou celular depois do login (${kb} KB). Mesmo assim, exporte um backup de vez em quando.`
         : `Os dados ficam salvos <b>neste navegador</b> (${kb} KB). Se limpar o histórico/cache ou trocar de computador, eles somem. Exporte um backup com frequência — por exemplo, salvando o arquivo nesta mesma pasta do Google Drive.`}</p>
       <div class="btn-row">
         <button class="btn primary" data-act="exportJSON">⬇ Exportar backup (.json)</button>
