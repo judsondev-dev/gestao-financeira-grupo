@@ -15,12 +15,12 @@ Não há cadastro aberto: só entra quem for criado pelo script abaixo. Rode na 
 node criar-usuario.mjs
 ```
 
-O script pede e-mail, nome e senha. A senha é guardada só como hash (PBKDF2). Para trocar a senha de alguém, rode o mesmo comando com o e-mail da pessoa; isso também desconecta as sessões abertas dela.
+O script pede usuário (ex.: `admin`), nome e senha. A senha é guardada só como hash (PBKDF2). Para trocar a senha de alguém, rode o mesmo comando com o usuário da pessoa; isso também desconecta as sessões abertas dela.
 
 Para bloquear alguém:
 
 ```powershell
-npx wrangler d1 execute gestao-grupo --remote --command "UPDATE usuarios SET ativo = 0 WHERE email = 'pessoa@exemplo.com'"
+npx wrangler d1 execute gestao-grupo --remote --command "UPDATE usuarios SET ativo = 0 WHERE login = 'usuario'"
 ```
 
 ## Atualizar a API

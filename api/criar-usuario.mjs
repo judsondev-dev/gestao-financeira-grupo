@@ -2,7 +2,7 @@
 // Uso (dentro da pasta api):
 //   node criar-usuario.mjs            -> banco na nuvem (Cloudflare)
 //   node criar-usuario.mjs --local    -> banco de teste local
-// Também serve para trocar a senha de quem já existe (é só usar o mesmo e-mail).
+// Também serve para trocar a senha de quem já existe (é só usar o mesmo usuário).
 import { pbkdf2Sync, randomBytes } from 'node:crypto';
 import { writeFileSync, unlinkSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -25,8 +25,8 @@ function perguntar(texto, oculto = false) {
   });
 }
 
-const email = (process.env.NOVO_EMAIL || await perguntar('E-mail: ')).trim().toLowerCase();
-if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { console.error('E-mail inválido.'); process.exit(1); }
+const login = (process.env.NOVO_USUARIO || await perguntar('Usuário (ex.: admin, judson, gerente.arena): ')).trim().toLowerCase();
+if (!/^[a-z0-9._@-]{3,50}$/.test(login)) { console.error('Usuário inválido. Use de 3 a 50 caracteres: letras sem acento, números, ponto, hífen ou _.'); process.exit(1); }
 const nome = (process.env.NOVO_NOME ?? await perguntar('Nome (opcional): ')).trim();
 let senha = process.env.NOVA_SENHA;
 if (!senha) {
@@ -39,17 +39,17 @@ if (senha.length < 8) { console.error('A senha precisa ter pelo menos 8 caracter
 const salt = randomBytes(16).toString('base64');
 const hash = pbkdf2Sync(senha, Buffer.from(salt, 'base64'), 100000, 32, 'sha256').toString('base64');
 const q = s => `'${String(s).replace(/'/g, "''")}'`;
-const sql = `INSERT INTO usuarios (email, nome, senha_hash, salt, iteracoes, ativo, criado_em)
-VALUES (${q(email)}, ${q(nome)}, ${q(hash)}, ${q(salt)}, 100000, 1, ${Date.now()})
-ON CONFLICT (email) DO UPDATE SET senha_hash = excluded.senha_hash, salt = excluded.salt, nome = excluded.nome, ativo = 1;
-DELETE FROM sessoes WHERE usuario_id = (SELECT id FROM usuarios WHERE email = ${q(email)});`;
+const sql = `INSERT INTO usuarios (login, nome, senha_hash, salt, iteracoes, ativo, criado_em)
+VALUES (${q(login)}, ${q(nome)}, ${q(hash)}, ${q(salt)}, 100000, 1, ${Date.now()})
+ON CONFLICT (login) DO UPDATE SET senha_hash = excluded.senha_hash, salt = excluded.salt, nome = excluded.nome, ativo = 1;
+DELETE FROM sessoes WHERE usuario_id = (SELECT id FROM usuarios WHERE login = ${q(login)});`;
 
 const dir = mkdtempSync(join(tmpdir(), 'gg-'));
 const arq = join(dir, 'usuario.sql');
 writeFileSync(arq, sql);
-const args = ['-y', 'wrangler', 'd1', 'execute', 'gestao-grupo', local ? '--local' : '--remote', '--file', arq];
+const args = ['-y', 'wrangler', 'd1', 'execute', 'gestao-grupo', local ? '--local' : '--remote', '-y', '--file', arq];
 if (persist) args.push(persist);
 const r = spawnSync('npx', args, { cwd: aqui, stdio: 'inherit', shell: process.platform === 'win32' });
 unlinkSync(arq);
-if (r.status === 0) console.log(`\n✅ Usuário ${email} pronto${local ? ' (banco local)' : ''}. Já pode entrar no sistema.`);
+if (r.status === 0) console.log(`\n✅ Usuário ${login} pronto${local ? ' (banco local)' : ''}. Já pode entrar no sistema.`);
 else { console.error('\n❌ Não deu certo. Veja a mensagem acima.'); process.exit(1); }

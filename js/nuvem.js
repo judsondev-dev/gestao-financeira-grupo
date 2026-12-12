@@ -65,11 +65,11 @@ const Nuvem = {
     const bt = fm.querySelector('button');
     bt.disabled = true; this.msgLogin('');
     try {
-      const r = await this.req('/login', { metodo: 'POST', corpo: { email: fm.email.value.trim(), senha: fm.senha.value } });
+      const r = await this.req('/login', { metodo: 'POST', corpo: { usuario: fm.usuario.value.trim(), senha: fm.senha.value } });
       fm.senha.value = '';
       this.token = r.token;
       localStorage.setItem(TOKEN_KEY, r.token);
-      this.user = { email: r.email, nome: r.nome };
+      this.user = { usuario: r.usuario, nome: r.nome };
       if (this.snap.size) await this.enviar(); // sessão tinha expirado com alterações pendentes
       await this.carregar();
     } catch (e) {
@@ -218,7 +218,7 @@ const Nuvem = {
     $('#login').hidden = qual !== 'login';
     $('#carregando').hidden = qual !== 'carregando';
     if (qual === 'carregando') $('#carregandoMsg').innerHTML = html || '⏳ Carregando dados da nuvem…';
-    if (qual === 'login') setTimeout(() => $('#fLogin').email.focus(), 50);
+    if (qual === 'login') setTimeout(() => $('#fLogin').usuario.focus(), 50);
   },
   msgLogin(t) { $('#loginErro').textContent = t; },
   status(tipo, txt) {
@@ -229,6 +229,6 @@ const Nuvem = {
     el.title = tipo === 'erro' ? 'Clique para tentar de novo' : 'Clique para buscar as alterações mais recentes';
   },
   rodape() {
-    $('.side-foot').innerHTML = `Conectado como<br><b style="color:#e2e8f0">${esc(this.user.nome || this.user.email)}</b><br><a data-act="sair">Sair</a> · <a data-act="goto" data-id="config">Backup</a>`;
+    $('.side-foot').innerHTML = `Conectado como<br><b style="color:#e2e8f0">${esc(this.user.nome || this.user.usuario)}</b><br><a data-act="sair">Sair</a> · <a data-act="goto" data-id="config">Backup</a>`;
   },
 };

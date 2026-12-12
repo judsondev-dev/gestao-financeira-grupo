@@ -1,9 +1,9 @@
 /* =====================================================================
    API da Gestão Financeira do Grupo — Cloudflare Worker + D1
    Rotas:
-     POST /login      {email, senha}      -> {token, email, nome}
+     POST /login      {usuario, senha}    -> {token, usuario, nome}
      POST /logout
-     GET  /me                              -> {email, nome}
+     GET  /me                              -> {usuario, nome}
      GET  /registros?de=0&qtd=2000         -> {linhas: [[colecao, id, dadosJson], ...]}
      POST /sync       {ups: [[c,id,json]], dels: [[c,id]]}
    ===================================================================== */
@@ -15,7 +15,7 @@ const ORIGENS = [
 ];
 const COLECOES = new Set(['empresas', 'categorias', 'lancamentos', 'funcionarios', 'fixas', 'caixas', 'config']);
 const SESSAO_DIAS = 30;
-const MAX_TENTATIVAS = 8;          // por e-mail
+const MAX_TENTATIVAS = 8;          // por usuário
 const JANELA_TENTATIVAS = 15 * 60e3; // 15 minutos
 const ITERACOES = 100000;
 
@@ -64,7 +64,7 @@ async function usuarioDaSessao(req, env) {
   if (!token || token.length > 200) return null;
   const th = await sha256hex(token);
   const u = await env.DB.prepare(
-    `SELECT u.id, u.email, u.nome, s.token_hash FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
+    `SELECT u.id, u.login, u.nome, s.token_hash FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
      WHERE s.token_hash = ? AND s.expira_em > ? AND u.ativo = 1`
   ).bind(th, Date.now()).first();
   return u || null;
@@ -73,31 +73,31 @@ async function usuarioDaSessao(req, env) {
 /* ---------- rotas ---------- */
 async function login(req, env) {
   const b = await lerJson(req);
-  const email = String(b?.email || '').trim().toLowerCase();
+  const login = String(b?.usuario ?? b?.email ?? '').trim().toLowerCase();
   const senha = String(b?.senha || '');
-  if (!email || !senha || email.length > 200 || senha.length > 200) return erro(req, 'Informe e-mail e senha.', 400);
+  if (!login || !senha || login.length > 100 || senha.length > 200) return erro(req, 'Informe usuário e senha.', 400);
 
   const agora = Date.now();
-  const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM tentativas WHERE email = ? AND em > ?')
-    .bind(email, agora - JANELA_TENTATIVAS).first();
+  const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM tentativas WHERE login = ? AND em > ?')
+    .bind(login, agora - JANELA_TENTATIVAS).first();
   if (n >= MAX_TENTATIVAS) return erro(req, 'Muitas tentativas. Aguarde 15 minutos e tente de novo.', 429);
 
-  const u = await env.DB.prepare('SELECT * FROM usuarios WHERE email = ? AND ativo = 1').bind(email).first();
-  // Calcula o hash mesmo se o usuário não existir (evita descobrir e-mails pelo tempo de resposta)
+  const u = await env.DB.prepare('SELECT * FROM usuarios WHERE login = ? AND ativo = 1').bind(login).first();
+  // Calcula o hash mesmo se o usuário não existir (evita descobrir usuários pelo tempo de resposta)
   const h = await hashSenha(senha, u?.salt || 'AAAAAAAAAAAAAAAAAAAAAA==', u?.iteracoes || ITERACOES);
   if (!u || !iguais(h, u.senha_hash)) {
-    await env.DB.prepare('INSERT INTO tentativas (email, em) VALUES (?, ?)').bind(email, agora).run();
-    return erro(req, 'E-mail ou senha incorretos.', 401);
+    await env.DB.prepare('INSERT INTO tentativas (login, em) VALUES (?, ?)').bind(login, agora).run();
+    return erro(req, 'Usuário ou senha incorretos.', 401);
   }
 
   const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
   await env.DB.batch([
     env.DB.prepare('INSERT INTO sessoes (token_hash, usuario_id, criado_em, expira_em) VALUES (?, ?, ?, ?)')
       .bind(await sha256hex(token), u.id, agora, agora + SESSAO_DIAS * 864e5),
-    env.DB.prepare('DELETE FROM tentativas WHERE email = ? OR em < ?').bind(email, agora - JANELA_TENTATIVAS),
+    env.DB.prepare('DELETE FROM tentativas WHERE login = ? OR em < ?').bind(login, agora - JANELA_TENTATIVAS),
     env.DB.prepare('DELETE FROM sessoes WHERE expira_em < ?').bind(agora),
   ]);
-  return json(req, { token, email: u.email, nome: u.nome || '' });
+  return json(req, { token, usuario: u.login, nome: u.nome || '' });
 }
 
 async function registros(req, env, url) {
@@ -144,7 +144,7 @@ export default {
       const u = await usuarioDaSessao(req, env);
       if (!u) return erro(req, 'Sessão expirada. Entre de novo.', 401);
 
-      if (rota === 'GET /me') return json(req, { email: u.email, nome: u.nome || '' });
+      if (rota === 'GET /me') return json(req, { usuario: u.login, nome: u.nome || '' });
       if (rota === 'POST /logout') {
         await env.DB.prepare('DELETE FROM sessoes WHERE token_hash = ?').bind(u.token_hash).run();
         return json(req, { ok: true });

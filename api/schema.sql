@@ -2,7 +2,7 @@
 
 CREATE TABLE IF NOT EXISTS usuarios (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  email      TEXT NOT NULL UNIQUE,
+  login      TEXT NOT NULL UNIQUE,
   nome       TEXT,
   senha_hash TEXT NOT NULL,
   salt       TEXT NOT NULL,
@@ -19,10 +19,10 @@ CREATE TABLE IF NOT EXISTS sessoes (
 );
 
 CREATE TABLE IF NOT EXISTS tentativas (
-  email TEXT NOT NULL,
+  login TEXT NOT NULL,
   em    INTEGER NOT NULL
 );
-CREATE INDEX IF NOT EXISTS tentativas_email ON tentativas (email, em);
+CREATE INDEX IF NOT EXISTS tentativas_login ON tentativas (login, em);
 
 -- Cada empresa, categoria, lançamento, funcionário, conta fixa e caixa é uma linha
 CREATE TABLE IF NOT EXISTS registros (
